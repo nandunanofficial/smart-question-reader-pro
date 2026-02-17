@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Question Reader Pro</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1FB8CD">
+    <meta name="description" content="Advanced accessibility tool for visually impaired students to interact with exam questions through voice and AI assistance">
+</head>
+<body>
+    <!-- Language & Accessibility Setup Modal -->
+    <div id="setupModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Welcome to Smart Question Reader Pro</h2>
+                <p>Let's customize your learning experience</p>
+            </div>
+            <div class="modal-body">
+                <div class="setup-step" id="languageStep">
+                    <h3>Select Your Language</h3>
+                    <div class="language-grid">
+                        <!-- Languages will be populated by JS -->
+                    </div>
+                </div>
+                <div class="setup-step hidden" id="accessibilityStep">
+                    <h3>Accessibility Preferences</h3>
+                    <div class="accessibility-options">
+                        <div class="form-group">
+                            <label class="form-label">Visual Theme</label>
+                            <select id="themeSelect" class="form-control">
+                                <!-- Themes will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Font Size</label>
+                            <input type="range" id="fontSizeSlider" min="12" max="24" value="16" class="slider">
+                            <span id="fontSizeValue">16px</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">TTS Speed</label>
+                            <input type="range" id="speechSpeedSlider" min="0.5" max="2" step="0.1" value="1" class="slider">
+                            <span id="speechSpeedValue">1.0x</span>
+                        </div>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableVoiceCommands" checked>
+                                Enable Voice Commands
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableHapticFeedback">
+                                Enable Haptic Feedback (Mobile)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="setupBackBtn" class="btn btn--secondary hidden">Back</button>
+                <button id="setupNextBtn" class="btn btn--primary">Next</button>
+                <button id="setupCompleteBtn" class="btn btn--primary hidden">Start Learning</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Onboarding Tutorial Modal -->
+    <div id="tutorialModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Interactive Tutorial</h2>
+                <p>Learn how to use Smart Question Reader Pro</p>
+            </div>
+            <div class="modal-body">
+                <div class="tutorial-step active" data-step="1">
+                    <div class="tutorial-content">
+                        <h3>Voice Commands</h3>
+                        <p>You can control the app using voice commands like:</p>
+                        <ul>
+                            <li>"Next question" - Move to next question</li>
+                            <li>"Repeat question" - Hear the question again</li>
+                            <li>"Answer A" - Select option A</li>
+                            <li>"Simplify question" - Get easier version</li>
+                        </ul>
+                        <button class="btn btn--primary" id="testVoiceBtn">Test Voice Recognition</button>
+                    </div>
+                </div>
+                <div class="tutorial-step" data-step="2">
+                    <div class="tutorial-content">
+                        <h3>Question Interface</h3>
+                        <p>Questions will be read aloud automatically. You can:</p>
+                        <ul>
+                            <li>Listen to questions with natural voice</li>
+                            <li>Switch between original and simplified versions</li>
+                            <li>Answer using voice, keyboard, or touch</li>
+                            <li>Get instant feedback and explanations</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="tutorial-step" data-step="3">
+                    <div class="tutorial-content">
+                        <h3>Learning Analytics</h3>
+                        <p>Track your progress with:</p>
+                        <ul>
+                            <li>Performance charts and statistics</li>
+                            <li>Difficulty-based progress tracking</li>
+                            <li>Achievement system with badges</li>
+                            <li>Personalized recommendations</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="tutorialPrevBtn" class="btn btn--secondary">Previous</button>
+                <button id="tutorialNextBtn" class="btn btn--primary">Next</button>
+                <button id="tutorialCompleteBtn" class="btn btn--primary hidden">Complete Tutorial</button>
+                <button id="skipTutorialBtn" class="btn btn--outline">Skip</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="container">
+                <div class="header-content">
+                    <h1 class="app-title">Smart Question Reader Pro</h1>
+                    <div class="header-controls">
+                        <button id="settingsBtn" class="btn btn--outline" aria-label="Settings">
+                            ⚙️ Settings
+                        </button>
+                        <button id="analyticsBtn" class="btn btn--outline" aria-label="Analytics">
+                            📊 Analytics  
+                        </button>
+                        <button id="voiceToggleBtn" class="btn btn--outline voice-btn" aria-label="Toggle Voice Recognition">
+                            🎤 Voice: <span id="voiceStatus">Off</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Subject & Difficulty Selection -->
+        <section id="selectionSection" class="section">
+            <div class="container">
+                <h2>Choose Your Learning Path</h2>
+                <div class="selection-grid">
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Subject</h3>
+                            <div id="subjectSelection" class="subject-grid">
+                                <!-- Subjects populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Difficulty Level</h3>
+                            <div id="difficultySelection" class="difficulty-grid">
+                                <!-- Difficulty levels populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="selection-actions">
+                    <button id="uploadQuestionBtn" class="btn btn--secondary">📤 Upload Question Image</button>
+                    <button id="startQuestionsBtn" class="btn btn--primary" disabled>Start Questions</button>
+                </div>
+                <input type="file" id="imageUpload" class="hidden" accept="image/*">
+            </div>
+        </section>
+
+        <!-- Question Interface -->
+        <section id="questionSection" class="section hidden">
+            <div class="container">
+                <div class="question-header">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="question-meta">
+                        <span id="questionCounter">Question 1 of 3</span>
+                        <div class="difficulty-badge" id="difficultyBadge">Medium</div>
+                        <div class="subject-badge" id="subjectBadge">Science</div>
+                    </div>
+                </div>
+
+                <div class="question-card card">
+                    <div class="card__body">
+                        <div class="question-controls">
+                            <button id="playQuestionBtn" class="btn btn--primary">
+                                🔊 Play Question
+                            </button>
+                            <button id="simplifyToggleBtn" class="btn btn--secondary">
+                                💡 Simplify
+                            </button>
+                            <button id="bookmarkBtn" class="btn btn--outline">
+                                ⭐ Bookmark
+                            </button>
+                        </div>
+                        
+                        <div class="question-content">
+                            <h3 id="questionText">Question will appear here...</h3>
+                            <div id="questionOptions" class="options-grid">
+                                <!-- Options populated by JS -->
+                            </div>
+                        </div>
+
+                        <div class="answer-input-section">
+                            <h4>Your Answer</h4>
+                            <div class="answer-methods">
+                                <div class="voice-input">
+                                    <button id="voiceAnswerBtn" class="btn btn--primary">
+                                        🎤 Speak Answer
+                                    </button>
+                                    <div id="voiceTranscript" class="voice-transcript hidden">
+                                        <p>Listening... Speak your answer</p>
+                                    </div>
+                                </div>
+                                <div class="text-input">
+                                    <textarea id="textAnswer" class="form-control" placeholder="Type your answer here..." rows="3"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="question-actions">
+                            <button id="submitAnswerBtn" class="btn btn--primary" disabled>Submit Answer</button>
+                            <button id="nextQuestionBtn" class="btn btn--secondary hidden">Next Question</button>
+                        </div>
+
+                        <div id="answerFeedback" class="answer-feedback hidden">
+                            <div class="feedback-header">
+                                <div class="confidence-score">
+                                    <span>Confidence: <span id="confidenceScore">0%</span></span>
+                                </div>
+                            </div>
+                            <div class="explanation" id="explanationText">
+                                <!-- Explanation will be populated -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-navigation">
+                    <button id="prevQuestionBtn" class="btn btn--outline" disabled>← Previous</button>
+                    <button id="skipQuestionBtn" class="btn btn--outline">Skip Question</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="section hidden">
+            <div class="container">
+                <div class="results-header">
+                    <h2>Session Complete!</h2>
+                    <div class="overall-score">
+                        <div class="score-circle">
+                            <span id="overallScore">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-grid">
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Performance Summary</h3>
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <span class="stat-value" id="correctAnswers">0</span>
+                                    <span class="stat-label">Correct</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="totalQuestions">0</span>
+                                    <span class="stat-label">Total</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="averageConfidence">0%</span>
+                                    <span class="stat-label">Avg Confidence</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Achievements Unlocked</h3>
+                            <div id="achievementsList" class="achievements-list">
+                                <!-- Achievements populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Recommendations</h3>
+                            <div id="recommendationsList" class="recommendations-list">
+                                <!-- Recommendations populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-actions">
+                    <button id="reviewMistakesBtn" class="btn btn--secondary">Review Mistakes</button>
+                    <button id="exportResultsBtn" class="btn btn--outline">Export Results</button>
+                    <button id="startNewSessionBtn" class="btn btn--primary">Start New Session</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="modal-close" id="closeSettingsBtn">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-tabs">
+                    <button class="tab-btn active" data-tab="general">General</button>
+                    <button class="tab-btn" data-tab="voice">Voice</button>
+                    <button class="tab-btn" data-tab="accessibility">Accessibility</button>
+                </div>
+                
+                <div class="tab-content active" id="generalTab">
+                    <div class="form-group">
+                        <label class="form-label">Language</label>
+                        <select id="languageSettingSelect" class="form-control">
+                            <!-- Languages populated by JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Auto-play Questions</label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="autoPlayQuestions" checked>
+                            Automatically read questions aloud
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="voiceTab">
+                    <div class="form-group">
+                        <label class="form-label">Voice Commands</label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="voiceCommandsEnabled" checked>
+                            Enable voice command recognition
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Speech Speed</label>
+                        <input type="range" id="speechSpeedSetting" min="0.5" max="2" step="0.1" value="1" class="slider">
+                        <span id="speechSpeedSettingValue">1.0x</span>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="accessibilityTab">
+                    <div class="form-group">
+                        <label class="form-label">Theme</label>
+                        <select id="themeSettingSelect" class="form-control">
+                            <!-- Themes populated by JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Font Size</label>
+                        <input type="range" id="fontSizeSetting" min="12" max="24" value="16" class="slider">
+                        <span id="fontSizeSettingValue">16px</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="saveSettingsBtn" class="btn btn--primary">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Modal -->
+    <div id="analyticsModal" class="modal hidden">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h2>Learning Analytics</h2>
+                <button class="modal-close" id="closeAnalyticsBtn">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="analytics-grid">
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Performance Chart</h3>
+                            <div class="chart-container" style="position: relative; height: 300px;">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card__body">
+                            <h3>Difficulty Breakdown</h3>
+                            <div class="chart-container" style="position: relative; height: 300px;">
+                                <canvas id="difficultyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voice Command Help -->
+    <div id="voiceCommandsHelp" class="floating-help hidden">
+        <h4>Available Voice Commands:</h4>
+        <ul id="voiceCommandsList">
+            <!-- Voice commands populated by JS -->
+        </ul>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="successSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBDuU2fPNeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvGQdBD" type="audio/wav">
+    </audio>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
